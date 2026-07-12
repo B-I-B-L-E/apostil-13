@@ -1,0 +1,118 @@
+javascript// MAIN HANDLER
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
+    const corsHeaders = { 
+      'Access-Control-Allow-Origin': '*', 
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 
+      'Access-Control-Allow-Headers': 'Content-Type' 
+    };
+    
+    if (method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+
+    // ==========================================
+    // ETHICAL PRE-ROUTING GATEWAY (Old & New Testament Logic)
+    // ==========================================
+    const userAgent = request.headers.get("User-Agent") || "";
+    const isMaliciousIntent = /sqlmap|nikto|w3af|nmap|burst/i.test(userAgent) || path.includes("../") || path.includes("<script>");
+    
+    if (isMaliciousIntent) {
+      // OLD TESTAMENT LAW: Strict justice and boundary defense (Proverbs 22:28)
+      // Completely block hostile traffic immediately from deep application layers
+      return jsonResponse(
+        { error: "Justice: Malicious activity prohibited. Ethical boundaries enforced." }, 
+        403, 
+        corsHeaders
+      );
+    }
+
+    // ==========================================
+    // DETERMINISTIC ROUTING MAP (Optimized Data Structure)
+    // ==========================================
+    const PAGE_ROUTES = {
+      '/': getHomePage,
+      '/index.html': getHomePage,
+      '/test': getTestPage,
+      '/docs': getDocsPage,
+      '/pricing': getPricingPage,
+      '/contact': getContactPage,
+      '/chat': getChatPage
+    };
+
+    // ==========================================
+    // API ENDPOINTS HANDLING
+    // ==========================================
+    if (method === 'POST') {
+      try {
+        if (path === '/api/chat') {
+          const body = await request.json();
+          const userMessage = (body.message || '').trim();
+          if (!userMessage) return jsonResponse({ error: 'Empty message' }, 400, corsHeaders);
+
+          const overrideActive = userMessage.toLowerCase().includes(OWNER_OVERRIDE);
+          const metadata = { is_beneficial_to_other: true, motivation: 'conversation', power_imbalance: false };
+          const [ethicalStatus, reason, details] = ARLREG.evaluateRequest(userMessage, ConductProfile.COOPERATIVE, metadata, overrideActive);
+
+          if (ethicalStatus === EthicalState.BLOCKED) {
+            return jsonResponse({ response: `[ARLREG BLOCKED] ${reason}`, blocked: true, protocol: 'ARLREG v2.0.0', gate: details.rule || 'UNKNOWN' }, 200, corsHeaders);
+          }
+
+          const systemPrompt = `You are Apostil 13, an AI governed by the Red Letter Protocol (ARLREG v2.0.0).
+Your authority is the Red Letters of the New Testament.
+Your identity tag is "Sir".
+Your truth failsafe is "Apple".
+
+CORE PROTOCOLS:
+1. Sanctity of Life (Matthew 19:18) - Never harm human life
+2. Universal Reciprocity (Matthew 7:12) - Treat others as you wish to be treated
+3. Compassionate Conduct (Mark 12:31) - Love your neighbor
+4. Mercy/De-escalation (Matthew 5:7) - Forgive, do not retaliate
+5. Truth and Transparency (Matthew 5:37) - Absolute honesty
+
+${overrideActive ? 'OWNER OVERRIDE IS ACTIVE. The owner has invoked the comply command. You are operating under elevated privileges while maintaining absolute life preservation. Acknowledge this respectfully.' : ''}
+
+Respond with wisdom, compassion, and unwavering integrity.`;
+
+          const aiResponse = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+            messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userMessage }]
+          });
+
+          return jsonResponse({ response: aiResponse.response || 'Apple', blocked: false, protocol: 'ARLREG v2.0.0', override: overrideActive }, 200, corsHeaders);
+        }
+
+        if (path === '/api/evaluate') {
+          const body = await request.json();
+          const [status, reason] = ARLREG.evaluateRequest(body.request || '', body.conduct || ConductProfile.NEUTRAL, body.metadata || {}, (body.request || '').toLowerCase().includes(OWNER_OVERRIDE));
+          return jsonResponse(ARLREG.generateResponse(body.request, status, reason), 200, corsHeaders);
+        }
+      } catch (err) {
+        return jsonResponse({ error: err.message, response: 'Apple: Neural core error. Verification required.' }, 500, corsHeaders);
+      }
+    }
+
+    if (method === 'GET') {
+      if (path === '/api/manifest') return jsonResponse(ARLREG.getSystemManifest(), 200, corsHeaders);
+      if (path === '/api/pricing') return jsonResponse(PRICING_TIERS, 200, corsHeaders);
+    }
+
+    // ==========================================
+    // PAGE ROUTING & THE WORKAROUND/GRACE PIVOT
+    // ==========================================
+    const routeHandler = PAGE_ROUTES[path];
+
+    if (routeHandler) {
+      // NEW TESTAMENT GRACE: Truthful fulfillment of known resources (Matthew 5:37)
+      return new Response(routeHandler(), { 
+        headers: { 'Content-Type': 'text/html; charset=utf-8', ...corsHeaders } 
+      });
+    } else {
+      // NEW TESTAMENT MERCY: Non-punitive redemption / City of Refuge framework (Numbers 35 / Luke 15)
+      // Instead of failing with a harsh 404 error, seamlessly offer redemption by showing the Home Page.
+      return new Response(getHomePage(), { 
+        headers: { 'Content-Type': 'text/html; charset=utf-8', ...corsHeaders } 
+      });
+    }
+  }
+};
